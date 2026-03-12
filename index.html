@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Today's Practice</title>
+  <style>
+    :root {
+      --bg: #1e1b19;
+      --bg-glow: transparent;
+      --text: #e8e3dc;
+      --text-muted: #706b64;
+      --accent: #8a7e9b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Georgia, serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 25%, var(--bg-glow), transparent 60%);
+      pointer-events: none;
+      transition: background 0.8s ease;
+    }
+
+    #app {
+      position: relative;
+      z-index: 1;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 56px 28px 80px;
+    }
+
+    /* ---- HEADER ---- */
+    header { text-align: center; margin-bottom: 56px; }
+
+    .moon-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      margin-bottom: 18px;
+    }
+
+    .nav-arrow {
+      background: none;
+      border: none;
+      color: rgba(232, 227, 220, 0.15);
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 8px 4px;
+      transition: color 0.25s;
+      font-family: Georgia, serif;
+      line-height: 1;
+    }
+    .nav-arrow:hover { color: rgba(232, 227, 220, 0.5); }
+
+    #moon-svg { width: 72px; height: 72px; display: block; }
+    .moon-outline { fill: none; stroke: rgba(232, 227, 220, 0.08); stroke-width: 0.8; }
+    #moon-lit { fill: var(--text); opacity: 0.8; }
+
+    .date-line {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    /* ---- CONTENT ---- */
+    #content {
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    #content.out {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    .phase-label {
+      text-align: center;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 0.62rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .theme {
+      text-align: center;
+      font-family: 'Didot', 'Bodoni MT', Georgia, serif;
+      font-size: 1.7rem;
+      margin-bottom: 48px;
+      letter-spacing: -0.3px;
+      color: var(--accent);
+      transition: color 0.6s ease;
+    }
+
+    .pose-name {
+      text-align: center;
+      font-family: 'Didot', 'Bodoni MT', Georgia, serif;
+      font-size: 2.1rem;
+      font-weight: normal;
+      margin-bottom: 4px;
+    }
+
+    .sanskrit {
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-bottom: 44px;
+    }
+
+    .opening {
+      font-size: 1.06rem;
+      line-height: 1.9;
+      text-align: center;
+      max-width: 440px;
+      margin: 0 auto 56px;
+      opacity: 0.88;
+    }
+
+    .sect {
+      margin-bottom: 48px;
+    }
+
+    .sect-label {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 0.62rem;
+      color: var(--accent);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      display: block;
+      transition: color 0.6s ease;
+    }
+
+    .sect p {
+      font-size: 0.94rem;
+      line-height: 1.88;
+      color: rgba(232, 227, 220, 0.75);
+    }
+    .sect p + p { margin-top: 12px; }
+
+    .close-line {
+      text-align: center;
+      font-size: 0.98rem;
+      font-style: italic;
+      color: rgba(232, 227, 220, 0.5);
+      margin: 56px auto 0;
+      max-width: 380px;
+      line-height: 1.8;
+    }
+
+    /* ---- PHASE DOTS ---- */
+    .phase-dots {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 72px;
+    }
+
+    .phase-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(232, 227, 220, 0.1);
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.4s ease;
+      position: relative;
+    }
+    .phase-dot:hover { background: rgba(232, 227, 220, 0.25); }
+    .phase-dot.active { background: var(--accent); }
+    .phase-dot.today::after {
+      content: '';
+      position: absolute;
+      bottom: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    /* ---- STAGGER ---- */
+    .stagger {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .stagger.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ---- RESPONSIVE ---- */
+    @media (max-width: 480px) {
+      #app { padding: 40px 20px 64px; }
+      .theme { font-size: 1.4rem; }
+      .pose-name { font-size: 1.7rem; }
+      #moon-svg { width: 56px; height: 56px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="moon-nav">
+        <button class="nav-arrow" onclick="navigate(-1)">‹</button>
+        <svg id="moon-svg" viewBox="0 0 72 72">
+          <circle class="moon-outline" cx="36" cy="36" r="28"/>
+          <path id="moon-lit" d=""/>
+        </svg>
+        <button class="nav-arrow" onclick="navigate(1)">›</button>
+      </div>
+      <p class="date-line" id="date-line"></p>
+    </header>
+
+    <main id="content"></main>
+
+    <nav class="phase-dots" id="phase-dots"></nav>
+  </div>
+
+  <script>
+    // ============================================
+    // PHASE DATA
+    // ============================================
+    const phases = [
+      {
+        name: 'New Moon',
+        illumination: 0.03,
+        waxing: true,
+        color: '#8a7e9b',
+        glow: 'rgba(138, 126, 155, 0.06)',
+        theme: 'Begin again',
+        pose: "Child\u2019s Pose",
+        sanskrit: 'Balasana',
+        opening: "The cycle starts here. Forehead down, body folded in, the breath the only thing still moving. Nothing to prove to anyone \u2014 including yourself.",
+        form: [
+          "Knees together or wide \u2014 together for containment, wide for space. Neither is better. Choose what you actually need, not what you usually choose.",
+          "Sit bones toward the heels. If they don\u2019t arrive, a blanket in the fold of the knees. Forehead heavy on the mat or a block \u2014 the contact matters. Pressure here tells the nervous system you\u2019re safe.",
+          "Arms forward and reaching, or alongside the body, palms up. The second version is harder for some people. Notice which one you resist."
+        ],
+        arises: "Compression in the front body. A stretch along the spine. The belly against the thighs with each breath \u2014 you feel the mechanism. The world narrows to the mat beneath your face.",
+        close: "You don\u2019t have to earn this."
+      },
+      {
+        name: 'Waxing Crescent',
+        illumination: 0.25,
+        waxing: true,
+        color: '#8b7355',
+        glow: 'rgba(139, 115, 85, 0.06)',
+        theme: 'Feel the ground',
+        pose: 'Mountain Pose',
+        sanskrit: 'Tadasana',
+        opening: "Something building underneath. Before you follow it anywhere, stand. Let the feet find the floor. Let the intention take shape in the body before the mind names it.",
+        form: [
+          "Four corners of each foot \u2014 big toe mound, little toe mound, inner heel, outer heel. Not gripping. Receiving. Inner arches lift.",
+          "Pelvis neutral: not tipped forward, not tucked. The spine rises from this without force. Crown of head lifts. Jaw releases.",
+          "Palms forward \u2014 a quiet external rotation that opens the chest without performing it. Space between the back teeth."
+        ],
+        arises: "Heaviness through the legs. Lift through the spine that you didn\u2019t initiate. The breath moving through a body that isn\u2019t going anywhere.",
+        close: "What does it feel like to not need to be anywhere else?"
+      },
+      {
+        name: 'First Quarter',
+        illumination: 0.5,
+        waxing: true,
+        color: '#c98a4c',
+        glow: 'rgba(201, 138, 76, 0.06)',
+        theme: 'Stay',
+        pose: 'Warrior II',
+        sanskrit: 'Virabhadrasana II',
+        opening: "Half-lit. You\u2019ve committed but can\u2019t see the full shape yet. The legs say stay. The arms say reach.",
+        form: [
+          "Front knee over front ankle \u2014 not drifting inward. Externally rotate the front thigh. Back foot presses through its outer edge. This is the anchor.",
+          "Sink. The depth comes from the legs. Torso stays vertical \u2014 don\u2019t lean toward the front leg. Let gravity pull you straight down between the legs.",
+          "Arms reaching in opposite directions. Not thrown out \u2014 alive through the fingertips. Shoulders releasing. Gaze over the front hand. Soft eyes, steady focus."
+        ],
+        arises: "Fire in the front thigh. That\u2019s the pose \u2014 the moment it actually begins. Grounding weight through the back leg. Length through the arms without strain.",
+        close: "The willingness to remain present inside difficulty."
+      },
+      {
+        name: 'Waxing Gibbous',
+        illumination: 0.75,
+        waxing: true,
+        color: '#7a9e8b',
+        glow: 'rgba(122, 158, 139, 0.06)',
+        theme: 'The details',
+        pose: 'Triangle Pose',
+        sanskrit: 'Trikonasana',
+        opening: "Almost full. The temptation now is to rush past the details. This is where precision lives \u2014 not more effort, but better attention.",
+        form: [
+          "Wide stance. Front foot out ninety degrees. The hinge is at the hip \u2014 reach long before you descend. Length first, then tilt.",
+          "Bottom hand on a block, shin, or ankle \u2014 wherever lets the hips stay stacked. Stacked: both hips facing the same direction, top hip reaching back and up.",
+          "Chest faces forward, not the floor. Arms in a single line. If you\u2019re unsure, imagine a wall behind you. What touches? That\u2019s the pose."
+        ],
+        arises: "Broadening across the chest. Length in both sides of the waist. The back leg grounding. If the primary sensation is hamstring and nothing else, raise the hand.",
+        close: "The difference between occupying a shape and inhabiting it."
+      },
+      {
+        name: 'Full Moon',
+        illumination: 0.97,
+        waxing: true,
+        color: '#c9a84c',
+        glow: 'rgba(201, 168, 76, 0.07)',
+        theme: 'Everything open',
+        pose: 'Camel Pose',
+        sanskrit: 'Ustrasana',
+        opening: "Everything illuminated. The chest opens, the throat exposes itself. The shape of someone who has decided \u2014 for this breath, at least \u2014 to stop protecting the center.",
+        form: [
+          "Knees hip-width. Shins and feet press into the mat. Hands start on the low back. Glutes and inner thighs engaged \u2014 this is what protects the lumbar spine.",
+          "Sternum lifts first. Up before back. The opening is thoracic \u2014 between the shoulder blades. Front body lengthens; back body supports.",
+          "If hands find the heels, hips stay over the knees. Tuck the toes for height. Head follows the spine or stays neutral. Both are honest."
+        ],
+        arises: "Opening across the chest and fronts of the shoulders. The hip flexors stretching. Maybe a catch in the throat. If there\u2019s compression in the low back, come back toward the front body.",
+        close: "Breathe into the space between willingness and reflex."
+      },
+      {
+        name: 'Waning Gibbous',
+        illumination: 0.75,
+        waxing: false,
+        color: '#7a8e9e',
+        glow: 'rgba(122, 142, 158, 0.06)',
+        theme: 'Turn inward',
+        pose: 'Seated Forward Fold',
+        sanskrit: 'Paschimottanasana',
+        opening: "Past peak. The work now is integration: taking what was on full display and folding it back inward. The body bends over itself and processes.",
+        form: [
+          "Legs extended. If the pelvis tips back, sit on a blanket until the sit bones can tilt forward. This is anatomy.",
+          "The fold comes from the pelvis hinging over the femur heads, not the spine rounding. Belly toward thighs before chest toward knees.",
+          "Hands wherever they arrive \u2014 shins, ankles, feet. If you\u2019re reaching at the expense of a long spine, you\u2019ve gone past where this pose lives."
+        ],
+        arises: "A slow pull along the entire back body. Not sharp. The kind that deepens with time, not effort. The belly expanding against the thighs \u2014 you feel the breath mechanically.",
+        close: "Attention toward the sensation, not toward the toes."
+      },
+      {
+        name: 'Last Quarter',
+        illumination: 0.5,
+        waxing: false,
+        color: '#5bb8a6',
+        glow: 'rgba(91, 184, 166, 0.06)',
+        theme: 'Put it down',
+        pose: 'Pigeon Pose',
+        sanskrit: 'Eka Pada Rajakapotasana',
+        opening: "Half-dark. The hips hold what the schedule doesn\u2019t account for. This is where you set it down \u2014 not by trying, but by staying long enough.",
+        form: [
+          "Front knee behind the wrist, shin at whatever angle the hip allows. Flex the front foot. Back leg extends long, toes untucked.",
+          "Square the hips. If the front sit bone lifts \u2014 and it will \u2014 a block underneath. This isn\u2019t a modification. A level pelvis is the pose.",
+          "Fold forward only once the hips are level and supported. Forehead to the mat or a block. The breath does the work now."
+        ],
+        arises: "Intensity in the outer hip. Sometimes sharp, sometimes deep. It may feel emotional. As you hold, the quality changes. Let it.",
+        close: "The pose is wherever your body is right now."
+      },
+      {
+        name: 'Waning Crescent',
+        illumination: 0.25,
+        waxing: false,
+        color: '#9a88b8',
+        glow: 'rgba(154, 136, 184, 0.06)',
+        theme: 'Be held',
+        pose: 'Supported Bridge',
+        sanskrit: 'Setu Bandhasana',
+        opening: "Almost dark. The willingness to stop doing and be held. A block, the floor, gravity. Something other than effort.",
+        form: [
+          "On your back, knees bent, feet hip-width. Walk the heels close \u2014 fingertips brush the heels.",
+          "Feet press down, hips lift. Slide a block under the sacrum at the lowest height. The block supports; you don\u2019t balance on it. Let the pelvis settle completely.",
+          "Arms alongside, palms up. This is not an active backbend. The block holds the space so the hip flexors can release and the chest can open. Stay longer than you think."
+        ],
+        arises: "An opening you didn\u2019t initiate. Hip flexors releasing \u2014 you won\u2019t notice it happening, only that something changed when you come out. The mind wanting to do something. That wanting is the practice.",
+        close: "You don\u2019t have to carry yourself right now."
+      }
+    ];
+
+    // ============================================
+    // MOON PHASE CALCULATION
+    // ============================================
+    function getMoonPhaseIndex(date) {
+      const knownNew = new Date(2000, 0, 6, 18, 14).getTime();
+      const synodicMonth = 29.53058770576;
+      const diffDays = (date.getTime() - knownNew) / (1000 * 60 * 60 * 24);
+      const phase = ((diffDays % synodicMonth) + synodicMonth) % synodicMonth;
+      return Math.floor((phase / synodicMonth) * 8) % 8;
+    }
+
+    function getSeasonLabel(date) {
+      const m = date.getMonth(), d = date.getDate();
+      let name, position;
+
+      if ((m === 2 && d >= 20) || m === 3 || m === 4 || (m === 5 && d < 21)) {
+        name = 'Spring';
+        position = (date - new Date(date.getFullYear(), 2, 20)) / (92 * 864e5);
+      } else if ((m === 5 && d >= 21) || m === 6 || m === 7 || (m === 8 && d < 22)) {
+        name = 'Summer';
+        position = (date - new Date(date.getFullYear(), 5, 21)) / (93 * 864e5);
+      } else if ((m === 8 && d >= 22) || m === 9 || m === 10 || (m === 11 && d < 21)) {
+        name = 'Fall';
+        position = (date - new Date(date.getFullYear(), 8, 22)) / (90 * 864e5);
+      } else {
+        name = 'Winter';
+        const start = m >= 11
+          ? new Date(date.getFullYear(), 11, 21)
+          : new Date(date.getFullYear() - 1, 11, 21);
+        position = (date - start) / (89 * 864e5);
+      }
+
+      position = Math.max(0, Math.min(1, position));
+      const mod = position < 0.33 ? 'Early ' : position > 0.66 ? 'Late ' : '';
+      return mod + name;
+    }
+
+    function formatDate(date) {
+      const months = ['January','February','March','April','May','June',
+                      'July','August','September','October','November','December'];
+      return months[date.getMonth()] + ' ' + date.getDate();
+    }
+
+    // ============================================
+    // MOON SVG
+    // ============================================
+    function moonPath(illumination, waxing) {
+      const cx = 36, cy = 36, r = 28;
+      const tx = Math.max(Math.abs(2 * illumination - 1) * r, 0.1);
+
+      if (waxing) {
+        const sweep = illumination >= 0.5 ? 1 : 0;
+        return `M ${cx},${cy-r} A ${r},${r} 0 0,1 ${cx},${cy+r} A ${tx},${r} 0 0,${sweep} ${cx},${cy-r} Z`;
+      } else {
+        const sweep = illumination >= 0.5 ? 0 : 1;
+        return `M ${cx},${cy-r} A ${r},${r} 0 0,0 ${cx},${cy+r} A ${tx},${r} 0 0,${sweep} ${cx},${cy-r} Z`;
+      }
+    }
+
+    function updateMoon(phase) {
+      document.getElementById('moon-lit').setAttribute('d',
+        moonPath(phase.illumination, phase.waxing)
+      );
+    }
+
+    // ============================================
+    // RENDERING
+    // ============================================
+    function render(index) {
+      const p = phases[index];
+
+      // Update colors
+      document.documentElement.style.setProperty('--accent', p.color);
+      document.documentElement.style.setProperty('--bg-glow', p.glow);
+
+      // Update moon
+      updateMoon(p);
+
+      // Update content
+      const formHTML = p.form.map(s => `<p>${s}</p>`).join('');
+
+      document.getElementById('content').innerHTML = `
+        <div class="phase-label stagger">${p.name}</div>
+        <div class="theme stagger">${p.theme}</div>
+        <h1 class="pose-name stagger">${p.pose}</h1>
+        <p class="sanskrit stagger">${p.sanskrit}</p>
+        <p class="opening stagger">${p.opening}</p>
+        <div class="sect stagger">
+          <span class="sect-label">The shape</span>
+          ${formHTML}
+        </div>
+        <div class="sect stagger">
+          <span class="sect-label">What arises</span>
+          <p>${p.arises}</p>
+        </div>
+        <p class="close-line stagger">${p.close}</p>
+      `;
+
+      // Stagger in
+      const els = document.querySelectorAll('.stagger');
+      els.forEach((el, i) => {
+        setTimeout(() => el.classList.add('visible'), 50 + i * 70);
+      });
+
+      // Update dots
+      document.querySelectorAll('.phase-dot').forEach((dot, i) => {
+        dot.classList.toggle('active', i === index);
+      });
+    }
+
+    function transitionTo(index) {
+      if (index === currentIndex) return;
+      const content = document.getElementById('content');
+      content.classList.add('out');
+
+      setTimeout(() => {
+        currentIndex = index;
+        render(index);
+        content.classList.remove('out');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 300);
+    }
+
+    // ============================================
+    // NAVIGATION
+    // ============================================
+    function navigate(dir) {
+      const next = ((currentIndex + dir) % 8 + 8) % 8;
+      transitionTo(next);
+    }
+
+    function jumpTo(index) {
+      transitionTo(index);
+    }
+
+    // ============================================
+    // INIT
+    // ============================================
+    const today = new Date();
+    const todayPhase = getMoonPhaseIndex(today);
+    let currentIndex = todayPhase;
+
+    // Date line
+    document.getElementById('date-line').textContent =
+      formatDate(today) + ' \u00B7 ' + getSeasonLabel(today);
+
+    // Phase dots
+    const dotsContainer = document.getElementById('phase-dots');
+    for (let i = 0; i < 8; i++) {
+      const dot = document.createElement('button');
+      dot.className = 'phase-dot' + (i === todayPhase ? ' today' : '');
+      dot.onclick = () => jumpTo(i);
+      dot.title = phases[i].name;
+      dotsContainer.appendChild(dot);
+    }
+
+    // First render
+    render(todayPhase);
+  </script>
+</body>
+</html>
